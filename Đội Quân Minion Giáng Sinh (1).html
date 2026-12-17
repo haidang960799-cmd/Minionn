@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đội Quân Minion Giáng Sinh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #2b1810;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Hiệu ứng tuyết rơi ngoài cửa sổ */
+        .snowflake {
+            background: #ffffff;
+            border-radius: 50%;
+            opacity: 0.9;
+            top: -10px;
+            animation: fall linear infinite;
+            pointer-events: none;
+        }
+        @keyframes fall {
+            0% { transform: translateY(0) translateX(0); opacity: 0.9; }
+            100% { transform: translateY(220px) translateX(18px); opacity: 0.2; }
+        }
+
+        /* Hiệu ứng ông già Noel bay ngoài cửa sổ */
+        .santa-fly {
+            animation: flyAcross 9s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes flyAcross {
+            0% { transform: translateX(-130px) translateY(6px); opacity: 0; }
+            10% { opacity: 1; }
+            50% { transform: translateX(65px) translateY(-8px); opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(240px) translateY(-16px); opacity: 0; }
+        }
+
+        /* Hiệu ứng đèn cây thông nhấp nháy */
+        .twinkle {
+            animation: twinkle 1.4s ease-in-out infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.35; filter: brightness(0.8); }
+            100% { opacity: 1; filter: brightness(1.5) drop-shadow(0 0 6px currentColor); }
+        }
+
+        /* Hiệu ứng lửa lò sưởi bập bùng */
+        .flame {
+            transform-origin: bottom center;
+            animation: flicker 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes flicker {
+            0% { transform: scaleY(0.92) scaleX(1.03) rotate(-1deg); }
+            100% { transform: scaleY(1.08) scaleX(0.96) rotate(2deg); }
+        }
+
+        /* Chuyển động tự nhiên sẽ được điều khiển mượt mà bằng requestAnimationFrame */
+        .minion-body-group {
+            transform-origin: bottom center;
+            will-change: transform;
+        }
+
+        .minion-card {
+            will-change: transform;
+            position: relative;
+        }
+
+        /* Hiệu ứng chớp mắt */
+        .eye-lid-group {
+            transform-origin: center 144px;
+            animation: blink 4.5s infinite;
+        }
+        @keyframes blink {
+            0%, 95%, 100% { transform: scaleY(1); }
+            97.5% { transform: scaleY(0.08); }
+        }
+
+        /* Hiệu ứng vẫy tay khi bấm */
+        .minion-card.waving .right-arm {
+            transform-origin: center bottom;
+            animation: jumpWave 0.45s ease-in-out 2;
+        }
+        @keyframes jumpWave {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-16px) scale(1.08); }
+        }
+
+        .pupil {
+            transition: transform 0.08s ease-out;
+        }
+
+        /* Hiệu ứng màn hình mở đầu ngôi nhà Giáng sinh */
+        #introScreen {
+            transition: opacity 0.9s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #introScreen.opening {
+            opacity: 0;
+            transform: scale(1.65);
+            pointer-events: none;
+        }
+        .house-card {
+            transition: transform 0.35s ease, filter 0.35s ease;
+        }
+        .house-card:hover {
+            transform: scale(1.04);
+            filter: drop-shadow(0 0 28px rgba(253, 224, 71, 0.5));
+        }
+        .intro-snow {
+            background: #ffffff;
+            border-radius: 50%;
+            top: -12px;
+            animation: introFall linear infinite;
+            pointer-events: none;
+        }
+        @keyframes introFall {
+            0% { transform: translateY(0) translateX(0); opacity: 0.95; }
+            100% { transform: translateY(105vh) translateX(40px); opacity: 0.25; }
+        }
+        .chimney-smoke {
+            animation: smokeRise 3.2s ease-out infinite;
+            transform-origin: center;
+        }
+        @keyframes smokeRise {
+            0% { transform: translateY(0) scale(0.7); opacity: 0.65; }
+            100% { transform: translateY(-42px) scale(1.6); opacity: 0; }
+        }
+        .door-glow {
+            transition: opacity 0.5s ease;
+        }
+        #introScreen.opening .door-glow {
+            opacity: 1;
+        }
+        .pulse-hint {
+            animation: pulseHint 1.8s ease-in-out infinite;
+        }
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.75; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-4px); }
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative select-none">
+    <!-- MÀN HÌNH MỞ ĐẦU: NGÔI NHÀ GIÁNG SINH -->
+    <div id="introScreen" class="fixed inset-0 z-50 bg-gradient-to-b from-[#0b132b] via-[#1c2541] to-[#2b3a55] flex flex-col items-center justify-center overflow-hidden cursor-pointer">
+        <!-- Bầu trời tuyết rơi -->
+        <div id="introSnowContainer" class="absolute inset-0 pointer-events-none"></div>
+        <!-- Mặt trăng sáng -->
+        <div class="absolute top-10 right-10 sm:top-14 sm:right-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-yellow-100 shadow-[0_0_50px_rgba(254,240,138,0.8)] pointer-events-none"></div>
+        <!-- Mặt đất tuyết phủ -->
+        <div class="absolute bottom-0 left-0 right-0 h-32 sm:h-40 bg-gradient-to-b from-slate-100 to-blue-100 rounded-t-[100%] scale-x-125 pointer-events-none shadow-inner"></div>
+
+        <!-- Ngôi nhà Giáng sinh (Bấm vào để mở cửa vào trong) -->
+        <div id="christmasHouse" class="house-card relative z-10 w-72 sm:w-96 flex flex-col items-center">
+            <svg viewBox="0 0 360 320" class="w-full h-auto overflow-visible drop-shadow-2xl">
+                <!-- Ống khói & khói trắng -->
+                <rect x="242" y="54" width="34" height="62" rx="4" fill="#7c2d12" stroke="#451a03" stroke-width="3"/>
+                <rect x="236" y="48" width="46" height="12" rx="4" fill="#f8fafc"/>
+                <circle cx="259" cy="36" r="10" fill="#e2e8f0" class="chimney-smoke"/>
+                <circle cx="264" cy="24" r="12" fill="#f1f5f9" class="chimney-smoke" style="animation-delay: 1.1s;"/>
+                <circle cx="254" cy="14" r="9" fill="#e2e8f0" class="chimney-smoke" style="animation-delay: 2.2s;"/>
+
+                <!-- Thân ngôi nhà gỗ -->
+                <rect x="64" y="138" width="232" height="156" rx="6" fill="#92400e" stroke="#451a03" stroke-width="4"/>
+                <!-- Các đường vân gỗ -->
+                <line x1="64" y1="170" x2="296" y2="170" stroke="#78350f" stroke-width="2"/>
+                <line x1="64" y1="202" x2="296" y2="202" stroke="#78350f" stroke-width="2"/>
+                <line x1="64" y1="234" x2="296" y2="234" stroke="#78350f" stroke-width="2"/>
+                <line x1="64" y1="266" x2="296" y2="266" stroke="#78350f" stroke-width="2"/>
+
+                <!-- Mái nhà tam giác phủ tuyết dày -->
+                <polygon points="180,44 36,150 324,150" fill="#b91c1c" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M26 146 Q95 96 180 34 Q265 96 334 146 Q320 162 296 150 Q268 164 240 150 Q210 164 180 150 Q150 164 120 150 Q92 164 64 150 Q40 162 26 146 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+                <!-- Cửa sổ tròn trên mái -->
+                <circle cx="180" cy="108" r="18" fill="#fef08a" stroke="#451a03" stroke-width="4" class="twinkle" style="color:#fef08a;"/>
+                <line x1="180" y1="90" x2="180" y2="126" stroke="#451a03" stroke-width="3"/>
+                <line x1="162" y1="108" x2="198" y2="108" stroke="#451a03" stroke-width="3"/>
+
+                <!-- Hai cửa sổ phát sáng ấm áp -->
+                <rect x="86" y="176" width="50" height="54" rx="6" fill="#fef08a" stroke="#451a03" stroke-width="4"/>
+                <line x1="111" y1="176" x2="111" y2="230" stroke="#451a03" stroke-width="3"/>
+                <line x1="86" y1="203" x2="136" y2="203" stroke="#451a03" stroke-width="3"/>
+                <rect x="82" y="226" width="58" height="9" rx="4" fill="#f8fafc"/>
+
+                <rect x="224" y="176" width="50" height="54" rx="6" fill="#fef08a" stroke="#451a03" stroke-width="4"/>
+                <line x1="249" y1="176" x2="249" y2="230" stroke="#451a03" stroke-width="3"/>
+                <line x1="224" y1="203" x2="274" y2="203" stroke="#451a03" stroke-width="3"/>
+                <rect x="220" y="226" width="58" height="9" rx="4" fill="#f8fafc"/>
+
+                <!-- Ánh sáng vàng rực khi mở cửa -->
+                <rect class="door-glow" x="150" y="196" width="60" height="98" rx="6" fill="#fef9c3" opacity="0"/>
+
+                <!-- Cửa chính màu đỏ kèm vòng hoa Giáng sinh -->
+                <rect x="150" y="196" width="60" height="98" rx="6" fill="#dc2626" stroke="#451a03" stroke-width="4"/>
+                <circle cx="198" cy="248" r="4.5" fill="#fde047"/>
+                <circle cx="180" cy="224" r="13" fill="none" stroke="#16a34a" stroke-width="6"/>
+                <circle cx="180" cy="212" r="3" fill="#ef4444"/>
+                <circle cx="171" cy="230" r="2.5" fill="#fde047"/>
+                <circle cx="189" cy="230" r="2.5" fill="#fde047"/>
+
+                <!-- Dây đèn Noel nhấp nháy dọc mái -->
+                <circle cx="72" cy="148" r="5" fill="#ef4444" class="twinkle" style="color:#ef4444;"/>
+                <circle cx="108" cy="150" r="5" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.3s;"/>
+                <circle cx="144" cy="148" r="5" fill="#4ade80" class="twinkle" style="color:#4ade80; animation-delay:0.6s;"/>
+                <circle cx="180" cy="150" r="5" fill="#60a5fa" class="twinkle" style="color:#60a5fa; animation-delay:0.9s;"/>
+                <circle cx="216" cy="148" r="5" fill="#f472b6" class="twinkle" style="color:#f472b6; animation-delay:0.2s;"/>
+                <circle cx="252" cy="150" r="5" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.5s;"/>
+                <circle cx="288" cy="148" r="5" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:0.8s;"/>
+            </svg>
+        </div>
+
+        <p class="pulse-hint relative z-10 mt-6 px-5 py-2.5 rounded-full bg-red-600/90 text-white font-semibold text-sm sm:text-base shadow-lg border border-yellow-300/60">
+            Bấm vào ngôi nhà để vào trong
+        </p>
+    </div>
+
+    <!-- KHUNG NGÔI NHÀ GỖ ẤM CÚNG -->
+    <div class="relative w-full h-full max-w-6xl bg-gradient-to-b from-[#4a2818] via-[#3a1f12] to-[#2b1810] overflow-hidden shadow-2xl">
+        <!-- CỬA SỔ NGẮM TUYẾT RƠI (Bên trái phía trên lò sưởi) -->
+        <div class="absolute top-6 left-4 sm:left-12 w-44 sm:w-64 h-40 sm:h-52 bg-gradient-to-b from-[#0b132b] via-[#1c2541] to-[#3a506b] border-[10px] border-[#2e170c] rounded-xl overflow-hidden shadow-inner z-10">
+            <!-- Minion cưỡi tuần lộc ăn cắp mặt trăng bay ngang qua cửa sổ -->
+            <div class="santa-fly absolute top-8 left-0 w-32 sm:w-36 z-0">
+                <svg viewBox="0 0 210 90" class="w-full h-auto drop-shadow-[0_0_8px_rgba(254,240,138,0.65)]">
+                    <!-- Dây cương -->
+                    <path d="M62 42 Q88 46 116 34" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="3,2"/>
+                    <!-- Con tuần lộc đang phi bay -->
+                    <g transform="translate(88, 18)">
+                        <!-- Chân sau -->
+                        <path d="M16 42 L4 58" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M24 42 L14 60" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Chân trước -->
+                        <path d="M46 42 L60 54" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M52 40 L68 48" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Đuôi nhỏ -->
+                        <ellipse cx="10" cy="34" rx="4" ry="3" fill="#fef3c7"/>
+                        <!-- Thân tuần lộc -->
+                        <ellipse cx="34" cy="38" rx="22" ry="12" fill="#92400e"/>
+                        <!-- Cổ và đầu -->
+                        <path d="M48 34 Q54 20 62 14" stroke="#92400e" stroke-width="11" stroke-linecap="round"/>
+                        <ellipse cx="66" cy="14" rx="10" ry="7" fill="#92400e"/>
+                        <!-- Mũi đỏ Rudolph phát sáng -->
+                        <circle cx="77" cy="15" r="4" fill="#ef4444" class="twinkle" style="color:#ef4444;"/>
+                        <!-- Mắt tuần lộc -->
+                        <circle cx="66" cy="11" r="1.8" fill="#18181b"/>
+                        <!-- Sừng tuần lộc -->
+                        <path d="M60 8 L56 -4 M58 2 L52 0 M64 8 L66 -2 M65 3 L71 0" stroke="#451a03" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    </g>
+                    <!-- Chú Minion ngồi trên lưng tuần lộc -->
+                    <g transform="translate(88, -2) scale(0.9)">
+                        <rect x="8" y="8" width="24" height="32" rx="12" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                        <path d="M8 28 L32 28 L32 32 A12 12 0 0 1 8 32 Z" fill="#dc2626"/>
+                        <!-- Mũ Noel nhỏ -->
+                        <path d="M8 12 Q18 -2 32 4 Q35 6 36 12 Q26 8 8 12 Z" fill="#dc2626"/>
+                        <circle cx="36" cy="12" r="3" fill="#ffffff"/>
+                        <!-- Kính & Mắt -->
+                        <rect x="8" y="15" width="24" height="4" fill="#27272a"/>
+                        <circle cx="22" cy="17" r="6" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/>
+                        <circle cx="22" cy="17" r="4" fill="#ffffff"/>
+                        <circle cx="23.5" cy="17" r="2" fill="#000000"/>
+                        <!-- Miệng cười tinh nghịch -->
+                        <path d="M18 24 Q24 27 28 23" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round"/>
+                        <!-- Tay sau kéo mặt trăng theo -->
+                        <path d="M8 26 Q-4 28 -10 28" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                    <!-- Mặt trăng bị ăn cắp kéo theo phía sau lưng Minion -->
+                    <circle cx="48" cy="28" r="21" fill="#fef08a" stroke="#facc15" stroke-width="2" class="twinkle" style="color:#fef08a;"/>
+                    <circle cx="40" cy="22" r="3.5" fill="#fde047" opacity="0.8"/>
+                    <circle cx="55" cy="32" r="4.5" fill="#fde047" opacity="0.8"/>
+                    <circle cx="46" cy="39" r="2.5" fill="#fde047" opacity="0.8"/>
+                </svg>
+            </div>
+            <!-- Tuyết đọng bệ cửa -->
+            <div class="absolute bottom-0 left-0 right-0 h-5 bg-white/90 rounded-t-lg"></div>
+            <!-- Container chứa tuyết rơi -->
+            <div id="snowContainer" class="absolute inset-0 pointer-events-none"></div>
+            <!-- Song cửa sổ -->
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2.5 bg-[#2e170c]"></div>
+            <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 bg-[#2e170c]"></div>
+        </div>
+
+        <!-- CÂY THÔNG NOEL CAO LẤP LÁNH (Góc phải sát tường) -->
+        <div class="absolute bottom-52 sm:bottom-60 right-2 sm:right-6 md:right-10 w-56 sm:w-72 md:w-80 lg:w-[22rem] z-10 pointer-events-none">
+            <svg viewBox="0 0 260 520" class="w-full h-auto drop-shadow-2xl">
+                <!-- Ngôi sao đỉnh cây -->
+                <polygon points="130,6 138,28 162,28 143,42 150,64 130,50 110,64 117,42 98,28 122,28" 
+                         fill="#fde047" stroke="#eab308" stroke-width="2" class="twinkle" style="color:#fde047;"/>
+                <!-- Thân cây -->
+                <rect x="112" y="458" width="36" height="58" rx="4" fill="#5c2d16"/>
+                <!-- 6 tầng lá thông cao vút -->
+                <polygon points="130,42 78,125 182,125" fill="#15803d"/>
+                <polygon points="130,95 62,190 198,190" fill="#166534"/>
+                <polygon points="130,152 46,262 214,262" fill="#15803d"/>
+                <polygon points="130,215 32,336 228,336" fill="#166534"/>
+                <polygon points="130,280 20,408 240,408" fill="#15803d"/>
+                <polygon points="130,342 8,472 252,472" fill="#14532d"/>
+                <!-- Dây kim tuyến vàng -->
+                <path d="M88,118 Q130,138 172,118" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="6,4"/>
+                <path d="M70,184 Q130,212 190,184" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="6,4"/>
+                <path d="M54,254 Q130,288 206,254" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="6,4"/>
+                <path d="M38,328 Q130,368 222,328" fill="none" stroke="#facc15" stroke-width="6" stroke-dasharray="7,4"/>
+                <path d="M26,400 Q130,444 234,400" fill="none" stroke="#facc15" stroke-width="6" stroke-dasharray="7,4"/>
+                <!-- Đèn nhấp nháy lấp lánh -->
+                <circle cx="130" cy="95" r="6" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:0s;"/>
+                <circle cx="105" cy="115" r="5" fill="#60a5fa" class="twinkle" style="color:#60a5fa; animation-delay:0.4s;"/>
+                <circle cx="155" cy="115" r="5" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.8s;"/>
+                <circle cx="95" cy="175" r="6" fill="#f472b6" class="twinkle" style="color:#f472b6; animation-delay:0.2s;"/>
+                <circle cx="135" cy="165" r="6" fill="#4ade80" class="twinkle" style="color:#4ade80; animation-delay:0.6s;"/>
+                <circle cx="168" cy="178" r="6" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:1s;"/>
+                <circle cx="78" cy="245" r="7" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.3s;"/>
+                <circle cx="122" cy="238" r="7" fill="#60a5fa" class="twinkle" style="color:#60a5fa; animation-delay:0.7s;"/>
+                <circle cx="165" cy="242" r="7" fill="#f97316" class="twinkle" style="color:#f97316; animation-delay:0.1s;"/>
+                <circle cx="192" cy="252" r="6" fill="#e879f9" class="twinkle" style="color:#e879f9; animation-delay:0.9s;"/>
+                <circle cx="62" cy="316" r="7" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:0.5s;"/>
+                <circle cx="108" cy="312" r="7" fill="#4ade80" class="twinkle" style="color:#4ade80; animation-delay:1.1s;"/>
+                <circle cx="152" cy="314" r="7" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.2s;"/>
+                <circle cx="198" cy="320" r="7" fill="#60a5fa" class="twinkle" style="color:#60a5fa; animation-delay:0.8s;"/>
+                <circle cx="48" cy="388" r="8" fill="#f472b6" class="twinkle" style="color:#f472b6; animation-delay:0.4s;"/>
+                <circle cx="96" cy="382" r="8" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.9s;"/>
+                <circle cx="148" cy="384" r="8" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:0.1s;"/>
+                <circle cx="204" cy="388" r="8" fill="#4ade80" class="twinkle" style="color:#4ade80; animation-delay:0.6s;"/>
+                <circle cx="42" cy="454" r="8" fill="#60a5fa" class="twinkle" style="color:#60a5fa; animation-delay:0.3s;"/>
+                <circle cx="92" cy="450" r="8" fill="#f97316" class="twinkle" style="color:#f97316; animation-delay:0.7s;"/>
+                <circle cx="146" cy="452" r="8" fill="#fde047" class="twinkle" style="color:#fde047; animation-delay:0.2s;"/>
+                <circle cx="212" cy="454" r="8" fill="#ef4444" class="twinkle" style="color:#ef4444; animation-delay:0.9s;"/>
+            </svg>
+        </div>
+
+        <!-- HỘP QUÀ DƯỚI GỐC CÂY THÔNG (Bên phải sát tường) -->
+        <div class="absolute bottom-52 sm:bottom-60 right-6 sm:right-14 flex items-end gap-2 z-20 pointer-events-none">
+            <div class="w-10 h-10 sm:w-14 sm:h-14 bg-red-600 rounded-md relative shadow-lg border-2 border-red-800">
+                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2.5 bg-yellow-400"></div>
+                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 bg-yellow-400"></div>
+            </div>
+            <div class="w-12 h-9 sm:w-16 sm:h-12 bg-blue-600 rounded-md relative shadow-lg border-2 border-blue-800">
+                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2.5 bg-red-400"></div>
+                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 bg-red-400"></div>
+            </div>
+            <div class="w-8 h-12 sm:w-11 sm:h-16 bg-emerald-600 rounded-md relative shadow-lg border-2 border-emerald-800">
+                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-2 bg-yellow-300"></div>
+                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 bg-yellow-300"></div>
+            </div>
+        </div>
+
+        <!-- LÒ SƯỞI GẠCH BẬP BÙNG (Bên trái sát tường) -->
+        <div class="absolute bottom-52 sm:bottom-60 left-4 sm:left-12 w-36 sm:w-52 h-40 sm:h-52 z-10 pointer-events-none">
+            <svg viewBox="0 0 220 220" class="w-full h-auto drop-shadow-2xl">
+                <!-- Bệ lò sưởi gỗ -->
+                <rect x="0" y="32" width="220" height="20" rx="5" fill="#3e2012" stroke="#241108" stroke-width="3"/>
+                <!-- Khung gạch lò sưởi -->
+                <rect x="14" y="52" width="192" height="165" rx="4" fill="#9a3412" stroke="#7c2d12" stroke-width="4"/>
+                <!-- Lòng lò sưởi -->
+                <path d="M48 217 L48 115 A62 62 0 0 1 172 115 L172 217 Z" fill="#1c0f0a"/>
+                <!-- Củi cháy -->
+                <rect x="68" y="192" width="84" height="14" rx="6" fill="#451a03" transform="rotate(-6 110 199)"/>
+                <rect x="68" y="192" width="84" height="14" rx="6" fill="#713f12" transform="rotate(6 110 199)"/>
+                <!-- Ngọn lửa -->
+                <g class="flame">
+                    <path d="M110 120 C135 150, 148 175, 110 198 C72 175, 85 150, 110 120 Z" fill="#f97316"/>
+                    <path d="M110 142 C126 162, 134 180, 110 196 C86 180, 94 162, 110 142 Z" fill="#fde047"/>
+                </g>
+                <!-- Tất Giáng sinh treo trên bệ -->
+                <path d="M35 52 L35 76 Q35 88 22 88 L18 88 Q10 88 10 78 Q10 70 20 70 L20 52 Z" fill="#dc2626"/>
+                <rect x="17" y="48" width="21" height="8" rx="2" fill="#f8fafc"/>
+                <path d="M195 52 L195 76 Q195 88 208 88 L212 88 Q220 88 220 78 Q220 70 210 70 L210 52 Z" fill="#16a34a"/>
+                <rect x="192" y="48" width="21" height="8" rx="2" fill="#f8fafc"/>
+            </svg>
+        </div>
+
+        <!-- Sàn nhà gỗ -->
+        <div class="absolute bottom-0 left-0 right-0 h-52 sm:h-60 bg-gradient-to-b from-[#6b3e26] to-[#3b1e10] border-t-4 border-[#2e170c] z-0"></div>
+
+        <!-- KHU VỰC NHÂN VẬT Ở CHÍNH GIỮA -->
+        <div class="absolute inset-0 flex flex-col items-center justify-end pb-12 sm:pb-16 z-30 pointer-events-none">
+            <!-- 18 chú Minion đứng xếp lớp -->
+            <div id="minionsGrid" class="flex flex-col items-center justify-end pointer-events-auto"></div>
+        </div>
+
+        <!-- Nút phát nhạc Papaya Minion & file âm thanh -->
+        <audio id="bgMusic" src="cdbcb244c41a1f50f4c6452f51abad9a.mp3" loop preload="auto"></audio>
+
+    </div>
+
+    <script>
+        const minionsGrid = document.getElementById('minionsGrid');
+        const snowContainer = document.getElementById('snowContainer');
+        let audioCtx;
+
+        // Tạo hiệu ứng tuyết rơi ngoài cửa sổ
+        function createSnow() {
+            if (!snowContainer) return;
+            snowContainer.innerHTML = '';
+            for (let i = 0; i < 28; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake absolute';
+                const size = 2.5 + Math.random() * 4.5;
+                flake.style.width = `${size}px`;
+                flake.style.height = `${size}px`;
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.animationDuration = `${3.5 + Math.random() * 4.5}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                snowContainer.appendChild(flake);
+            }
+        }
+
+        // Phát âm thanh vui nhộn khi bấm vào Minion
+        function playMinionSound() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                const startFreq = 420 + Math.random() * 280;
+                osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(startFreq * 1.45, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            } catch (e) {}
+        }
+
+        // Tạo 18 chú Minion mặc đồ Giáng sinh xếp thành 3 hàng
+        function createMinions() {
+            if (!minionsGrid) return;
+            minionsGrid.innerHTML = '';
+            const rows = [
+                [0, 1, 2, 3, 4, 5],
+                [6, 7, 8, 9, 10, 11],
+                [12, 13, 14, 15, 16, 17]
+            ];
+
+            rows.forEach((rowIndices, rowIdx) => {
+                const rowEl = document.createElement('div');
+                rowEl.className = `flex items-end justify-center gap-1 sm:gap-2 ${rowIdx > 0 ? '-mt-10 sm:-mt-14' : ''}`;
+
+                rowIndices.forEach((idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'minion-card w-16 sm:w-20 md:w-24 cursor-pointer select-none';
+
+                    const isOneEye = idx % 3 === 0;
+                    const suitColor = idx % 2 === 0 ? '#dc2626' : '#16a34a';
+                    const trimColor = idx % 2 === 0 ? '#f8fafc' : '#fde047';
+
+                    card.innerHTML = `
+                        <svg viewBox="0 0 220 310" class="w-full h-auto overflow-visible">
+                            <!-- Bóng mờ dưới chân -->
+                            <ellipse class="minion-shadow" cx="110" cy="286" rx="52" ry="11" fill="#000000" opacity="0.35"/>
+                            <g class="minion-body-group">
+                                <!-- Chân trái & phải -->
+                                <g class="left-leg" style="transform-origin: 90px 255px;">
+                                    <rect x="78" y="250" width="22" height="28" rx="6" fill="#1e3a8a"/>
+                                    <ellipse cx="84" cy="280" rx="16" ry="8" fill="#18181b"/>
+                                </g>
+                                <g class="right-leg" style="transform-origin: 130px 255px;">
+                                    <rect x="120" y="250" width="22" height="28" rx="6" fill="#1e3a8a"/>
+                                    <ellipse cx="136" cy="280" rx="16" ry="8" fill="#18181b"/>
+                                </g>
+
+                                <!-- Tay trái & phải -->
+                                <g class="left-arm" style="transform-origin: 58px 190px;">
+                                    <path d="M58 188 Q32 212 36 238" fill="none" stroke="#facc15" stroke-width="18" stroke-linecap="round"/>
+                                    <circle cx="37" cy="240" r="11" fill="#18181b"/>
+                                </g>
+                                <g class="right-arm" style="transform-origin: 162px 190px;">
+                                    <path d="M162 188 Q188 212 184 238" fill="none" stroke="#facc15" stroke-width="18" stroke-linecap="round"/>
+                                    <circle cx="183" cy="240" r="11" fill="#18181b"/>
+                                </g>
+
+                                <!-- Thân vàng Minion -->
+                                <rect x="58" y="68" width="104" height="190" rx="52" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+
+                                <!-- Đồ Noel / Yếm -->
+                                <path d="M58 192 L162 192 L162 210 A52 52 0 0 1 58 210 Z" fill="${suitColor}"/>
+                                <rect x="56" y="186" width="108" height="14" rx="7" fill="${trimColor}"/>
+                                <rect x="76" y="188" width="68" height="36" rx="8" fill="${suitColor}"/>
+                                <circle cx="110" cy="212" r="5" fill="#fde047"/>
+
+                                <!-- Mũ Noel -->
+                                <path d="M56 96 Q110 10 176 48 Q188 56 184 82 Q132 58 56 96 Z" fill="${suitColor}"/>
+                                <rect x="52" y="88" width="116" height="16" rx="8" fill="#f8fafc"/>
+                                <circle cx="184" cy="80" r="12" fill="#f8fafc"/>
+
+                                <!-- Dây kính -->
+                                <rect x="56" y="128" width="108" height="18" fill="#27272a"/>
+
+                                <!-- Mắt & Kính -->
+                                <g class="eye-lid-group">
+                                    ${isOneEye ? `
+                                        <circle cx="110" cy="137" r="28" fill="#9ca3af" stroke="#4b5563" stroke-width="5"/>
+                                        <circle cx="110" cy="137" r="21" fill="#ffffff"/>
+                                        <g class="pupil">
+                                            <circle cx="110" cy="137" r="9" fill="#451a03"/>
+                                            <circle cx="110" cy="137" r="5" fill="#000000"/>
+                                            <circle cx="113" cy="134" r="2.5" fill="#ffffff"/>
+                                        </g>
+                                    ` : `
+                                        <circle cx="88" cy="137" r="22" fill="#9ca3af" stroke="#4b5563" stroke-width="4"/>
+                                        <circle cx="88" cy="137" r="16" fill="#ffffff"/>
+                                        <g class="pupil">
+                                            <circle cx="88" cy="137" r="7" fill="#451a03"/>
+                                            <circle cx="88" cy="137" r="4" fill="#000000"/>
+                                            <circle cx="90" cy="135" r="2" fill="#ffffff"/>
+                                        </g>
+                                        <circle cx="132" cy="137" r="22" fill="#9ca3af" stroke="#4b5563" stroke-width="4"/>
+                                        <circle cx="132" cy="137" r="16" fill="#ffffff"/>
+                                        <g class="pupil">
+                                            <circle cx="132" cy="137" r="7" fill="#451a03"/>
+                                            <circle cx="132" cy="137" r="4" fill="#000000"/>
+                                            <circle cx="134" cy="135" r="2" fill="#ffffff"/>
+                                        </g>
+                                    `}
+                                </g>
+
+                                <!-- Miệng cười -->
+                                <path d="M90 172 Q110 186 130 170" fill="none" stroke="#18181b" stroke-width="4" stroke-linecap="round"/>
+                            </g>
+                        </svg>
+                    `;
+
+                    card.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        playMinionSound();
+                        card.classList.remove('waving');
+                        void card.offsetWidth;
+                        card.classList.add('waving');
+                    });
+
+                    rowEl.appendChild(card);
+                });
+
+                minionsGrid.appendChild(rowEl);
+            });
+        }
+
+        function moveAllEyes(clientX, clientY) {
+            const pupils = document.querySelectorAll('.pupil');
+            pupils.forEach((pupil) => {
+                const rect = pupil.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const angle = Math.atan2(clientY - centerY, clientX - centerX);
+                const distance = 6;
+                const x = Math.cos(angle) * distance;
+                const y = Math.sin(angle) * distance;
+                pupil.style.transform = `translate(${x}px, ${y}px)`;
+            });
+        }
+
+        window.addEventListener('mousemove', (e) => moveAllEyes(e.clientX, e.clientY));
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                moveAllEyes(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+
+        createSnow();
+        createMinions();
+        // Chuyển động chạy qua lại trên sàn tự nhiên hơn bằng requestAnimationFrame
+        function startMinionChaos() {
+            const cards = Array.from(document.querySelectorAll('.minion-card'));
+            const minions = cards.map((card) => {
+                const body = card.querySelector('.minion-body-group');
+                const leftLeg = card.querySelector('.left-leg');
+                const rightLeg = card.querySelector('.right-leg');
+                const leftArm = card.querySelector('.left-arm');
+                const rightArm = card.querySelector('.right-arm');
+                const shadow = card.querySelector('.minion-shadow');
+                const maxX = Math.min(window.innerWidth * 0.44, 430);
+                return {
+                    card,
+                    body,
+                    leftLeg,
+                    rightLeg,
+                    leftArm,
+                    rightArm,
+                    shadow,
+                    x: (Math.random() - 0.5) * maxX * 1.4,
+                    targetX: (Math.random() < 0.5 ? -1 : 1) * (maxX * (0.35 + Math.random() * 0.65)),
+                    vx: 0,
+                    maxSpeed: 2.8 + Math.random() * 3.0,
+                    strideRate: 0.16 + Math.random() * 0.09,
+                    turnPause: 0,
+                    y: 0,
+                    phase: Math.random() * Math.PI * 2,
+                    state: 'walk',
+                    squash: 1
+                };
+            });
+
+            function animate() {
+                const maxX = Math.min(window.innerWidth * 0.44, 430);
+                minions.forEach((m) => {
+                    // Nếu đang khựng nhẹ để quay đầu
+                    if (m.turnPause > 0) {
+                        m.turnPause -= 1;
+                        m.vx *= 0.78;
+                        if (m.turnPause <= 0) {
+                            const dir = m.x >= 0 ? -1 : 1;
+                            m.targetX = dir * (maxX * (0.3 + Math.random() * 0.7));
+                            m.maxSpeed = 2.8 + Math.random() * 3.0;
+                            m.squash = 0.92; // Nhún nhẹ lấy đà
+                        }
+                    } else {
+                        const dx = m.targetX - m.x;
+                        if (Math.abs(dx) < 20) {
+                            // Dừng khựng 6-18 khung hình rồi đổi hướng (nhìn tự nhiên hơn)
+                            m.turnPause = 6 + Math.random() * 14;
+                        } else {
+                            const desiredVx = Math.max(-m.maxSpeed, Math.min(m.maxSpeed, dx * 0.08));
+                            m.vx += (desiredVx - m.vx) * 0.095;
+                        }
+                    }
+                    m.x += m.vx;
+
+                    // Chỉ chạy sát mặt sàn (không bật nhảy)
+                    m.y = 0;
+
+                    // Hồi phục độ giãn tự nhiên (spring back)
+                    m.squash += (1 - m.squash) * 0.15;
+                    const speedAbs = Math.abs(m.vx);
+
+                    // Nhịp bước chân lắc lư (waddle) & nhấp nhô theo tốc độ riêng từng chú
+                    if (speedAbs > 0.12) {
+                        m.phase += speedAbs * m.strideRate;
+                    } else {
+                        m.phase += 0.06;
+                    }
+
+                    const waddle = Math.sin(m.phase) * (speedAbs * 2.5 + 0.5);
+                    const walkBob = speedAbs > 0.12 ? -Math.abs(Math.cos(m.phase)) * Math.min(5.2, speedAbs * 1.9) : 0;
+                    const stepSquash = speedAbs > 0.12 ? Math.cos(m.phase * 2) * 0.028 : 0;
+                    const lean = Math.max(-11, Math.min(11, m.vx * 3.4));
+
+                    // Nhịp thở nhẹ nhàng khi dừng khựng quay đầu
+                    const breathe = speedAbs <= 0.12 ? Math.sin(m.phase * 0.9) * 0.018 : 0;
+                    const finalScaleY = m.squash + breathe + stepSquash;
+                    const finalScaleX = (1 / Math.sqrt(Math.max(0.75, finalScaleY))) - breathe * 0.4;
+
+                    m.card.style.zIndex = 100;
+                    m.card.style.transform = `translate3d(${m.x.toFixed(1)}px, ${walkBob.toFixed(1)}px, 0)`;
+
+                    if (m.body) {
+                        m.body.style.transform = `rotate(${(lean + waddle).toFixed(1)}deg) scale(${finalScaleX.toFixed(3)}, ${finalScaleY.toFixed(3)})`;
+                    }
+
+                    // Cử động chân bước và tay vung ngược nhịp khi chạy trên sàn
+                    if (speedAbs > 0.12) {
+                        const stride = Math.sin(m.phase);
+                        const legLiftL = Math.max(0, stride) * -10;
+                        const legLiftR = Math.max(0, -stride) * -10;
+                        const legSwing = stride * Math.min(24, speedAbs * 10);
+                        const armSwing = stride * Math.min(34, speedAbs * 14);
+                        if (m.leftLeg) m.leftLeg.style.transform = `translateY(${legLiftL.toFixed(1)}px) rotate(${legSwing.toFixed(1)}deg)`;
+                        if (m.rightLeg) m.rightLeg.style.transform = `translateY(${legLiftR.toFixed(1)}px) rotate(${(-legSwing).toFixed(1)}deg)`;
+                        if (m.leftArm) m.leftArm.style.transform = `rotate(${(-armSwing).toFixed(1)}deg)`;
+                        if (m.rightArm) m.rightArm.style.transform = `rotate(${armSwing.toFixed(1)}deg)`;
+                    } else {
+                        // Khi dừng khựng quay đầu: tay chân thả lỏng đung đưa nhẹ
+                        const idleSway = Math.sin(m.phase * 0.8) * 4;
+                        if (m.leftLeg) m.leftLeg.style.transform = `none`;
+                        if (m.rightLeg) m.rightLeg.style.transform = `none`;
+                        if (m.leftArm) m.leftArm.style.transform = `rotate(${idleSway.toFixed(1)}deg)`;
+                        if (m.rightArm) m.rightArm.style.transform = `rotate(${(-idleSway).toFixed(1)}deg)`;
+                    }
+
+                    // Bóng mờ giữ cố định dưới mặt sàn và co giãn nhẹ theo nhịp bước
+                    if (m.shadow) {
+                        const shadowScale = 1 - Math.abs(walkBob) * 0.025;
+                        m.shadow.style.transform = `translateY(${(-walkBob).toFixed(1)}px) scale(${shadowScale.toFixed(3)})`;
+                        m.shadow.style.transformOrigin = `110px 286px`;
+                        m.shadow.style.opacity = `0.35`;
+                    }
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        startMinionChaos();
+
+        // Tạo tuyết rơi cho màn hình mở đầu ngôi nhà Giáng sinh
+        const introSnowContainer = document.getElementById('introSnowContainer');
+        if (introSnowContainer) {
+            for (let i = 0; i < 45; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'intro-snow absolute';
+                const size = 2.5 + Math.random() * 5;
+                flake.style.width = `${size}px`;
+                flake.style.height = `${size}px`;
+                flake.style.left = `${Math.random() * 100}%`;
+                flake.style.animationDuration = `${4 + Math.random() * 5}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                introSnowContainer.appendChild(flake);
+            }
+        }
+
+        // Bấm vào ngôi nhà để chuyển cảnh vào trong & phát nhạc nền
+        const introScreen = document.getElementById('introScreen');
+        const bgMusic = document.getElementById('bgMusic');
+        let isPlaying = false;
+        let hasEntered = false;
+
+        function enterHouse() {
+            if (hasEntered) return;
+            hasEntered = true;
+
+            // Phát nhạc nền ngay khi bấm vào ngôi nhà
+            if (!isPlaying && bgMusic) {
+                bgMusic.play().then(() => {
+                    isPlaying = true;
+                }).catch(() => {});
+            }
+
+            // Hiệu ứng phóng to & mờ dần để đi vào trong nhà
+            if (introScreen) {
+                introScreen.classList.add('opening');
+                setTimeout(() => {
+                    introScreen.style.display = 'none';
+                }, 950);
+            }
+        }
+
+        if (introScreen) {
+            introScreen.addEventListener('click', enterHouse);
+        }
+    </script>
+</body>
+</html>
